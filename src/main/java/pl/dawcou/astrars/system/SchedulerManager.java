@@ -92,7 +92,7 @@ public class SchedulerManager {
     }
 
     /**
-     * Safe teleportation logic for Spigot, Paper, and Folia.
+     * Safe teleportation logic for Paper, and Folia.
      */
     public void teleport(Entity entity, Location location) {
         if (isFolia || hasTeleportAsync) {
@@ -254,6 +254,8 @@ public class SchedulerManager {
 
     /**
      * Executes a synchronous task on the global main thread / global region.
+     *
+     *
      */
     public void runSync(Runnable runnable) {
         if (!plugin.isEnabled()) {

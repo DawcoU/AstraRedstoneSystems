@@ -1,5 +1,6 @@
 package pl.dawcou.astrars.listeners;
 
+import pl.dawcou.astrars.gates.data.GateRecords;
 import com.google.gson.JsonObject;
 import org.bukkit.block.Block;
 import org.bukkit.event.EventHandler;
@@ -63,7 +64,7 @@ public class GateCleanupListeners implements Listener {
         GateDataManager manager = plugin.getGateDataManager();
         JsonObject gatesSection = manager.getGates();
         if (gatesSection == null) return false;
-        return gatesSection.has(GateUtils.locToStr(block.getLocation()));
+        return GateRecords.keyAt(gatesSection, block.getLocation()) != null;
     }
 
     private void handleBlockList(List<Block> blocks) {
@@ -73,11 +74,11 @@ public class GateCleanupListeners implements Listener {
     }
 
     private void removeGateIfExists(Block block) {
-        String locStr = GateUtils.locToStr(block.getLocation());
+        String locStr = GateRecords.keyAt(plugin.getGateDataManager().getGates(), block.getLocation());
         GateDataManager manager = plugin.getGateDataManager();
         JsonObject gatesSection = manager.getGates();
 
-        if (gatesSection != null && gatesSection.has(locStr)) {
+        if (locStr != null) {
             GateUtils.removeGate(plugin, block.getLocation());
         }
     }

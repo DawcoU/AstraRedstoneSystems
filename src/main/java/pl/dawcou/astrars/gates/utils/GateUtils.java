@@ -7,19 +7,65 @@ import com.google.gson.JsonPrimitive;
 import org.bukkit.*;
 import org.bukkit.block.Block;
 import org.bukkit.block.BlockFace;
-import org.bukkit.entity.Entity;
 import org.bukkit.entity.Player;
 import pl.dawcou.astrars.AstraRS;
+import pl.dawcou.astrars.gates.data.GateBooleanState;
 import pl.dawcou.astrars.gates.data.GateContext;
+import pl.dawcou.astrars.gates.data.GateDirections;
+import pl.dawcou.astrars.gates.data.GateRecords;
 
 import java.math.BigDecimal;
 import java.util.Map;
 import java.util.Objects;
-import java.util.UUID;
+import java.util.Set;
 
 public class GateUtils {
 
     private static final Particle DUST_PARTICLE;
+
+    public static final class GateParticleRules {
+
+        // Porty wyłącznie danych pokazują niebieską cząsteczkę.
+        public static final Set<String> DATA_BACK = Set.of(
+                "COUNTER", "DECIMAL_ACCUMULATOR", "DISPLAY", "STRING_DECODER", "DATA_DETECTOR"
+        );
+        public static final Set<String> DATA_OUT = Set.of(
+                "DATA_GPIO", "NUMBER_SENDER", "COUNTER", "MATH", "DECIMAL_ACCUMULATOR",
+                "RANDOM_NUMBER", "STRING_SENDER", "ROM", "TRANSISTOR", "DISK", "RAM", "BATTERY"
+        );
+        public static final Set<String> DATA_LEFT = Set.of(
+                "DATA_GPIO", "MATH", "COMPARATOR", "COUNTER", "STRING_COMPARATOR"
+        );
+        public static final Set<String> DATA_RIGHT = Set.of(
+                "DATA_GPIO", "MATH", "COMPARATOR", "STRING_COMPARATOR"
+        );
+
+        // Porty obsługujące redstone pokazują zielony/czerwony status.
+        public static final Set<String> STATUS_BACK = Set.of(
+                "CPU", "OR", "NOR", "AND", "NAND", "XOR", "XNOR", "NOT", "BUFFER",
+                "IMPLY", "NIMPLY", "MUX", "PULSER", "BOOLEAN_SENDER", "RANDOM_BOOLEAN",
+                "LATCH", "MEMORY_CELL", "TFF", "CLOCK", "REPEATER", "NUMBER_SENDER",
+                "DECODER", "RANDOM_NUMBER", "DATA_LISTENER", "STRING_SENDER",
+                "TRANSISTOR", "DISK", "RAM", "BATTERY", "SENDER"
+        );
+        public static final Set<String> STATUS_OUT = Set.of(
+                "CPU", "GPIO", "OR", "NOR", "AND", "NAND", "XOR", "XNOR", "NOT", "BUFFER",
+                "IMPLY", "NIMPLY", "MUX", "PULSER", "BOOLEAN_SENDER", "RANDOM_BOOLEAN", "LATCH",
+                "MEMORY_CELL", "TFF", "CLOCK", "REPEATER", "COMPARATOR", "DECODER",
+                "DATA_LISTENER", "STRING_COMPARATOR", "STRING_DECODER", "DATA_DETECTOR",
+                "SENDER", "RECEIVER", "SENSOR"
+        );
+        public static final Set<String> STATUS_LEFT = Set.of(
+                "CPU", "GPIO", "OR", "NOR", "AND", "NAND", "XOR", "XNOR", "IMPLY", "NIMPLY", "MUX",
+                "LATCH", "MEMORY_CELL", "COUNTER", "DECIMAL_ACCUMULATOR", "TRANSISTOR", "DISK", "RAM"
+        );
+        public static final Set<String> STATUS_RIGHT = Set.of(
+                "CPU", "GPIO", "OR", "NOR", "AND", "NAND", "XOR", "XNOR", "IMPLY", "NIMPLY", "MUX",
+                "LATCH", "MEMORY_CELL", "COUNTER", "DECIMAL_ACCUMULATOR", "TRANSISTOR", "DISK", "RAM"
+        );
+
+        private GateParticleRules() {}
+    }
 
     static {
         Particle particle;
@@ -57,7 +103,45 @@ public class GateUtils {
     public static String createDisplay(Location loc, String out) { return DisplayUtils.createDisplay(loc, out); }
     public static String validateDisplay(JsonObject g, Location loc) { return DisplayUtils.validateDisplay(g, loc); }
     public static void updateDisplayNumber(String uuid, String val) { DisplayUtils.updateDisplayNumber(uuid, val); }
+    public static void removeDisplay(JsonObject gate) { DisplayUtils.removeDisplay(gate); }
 
+    // ------------------------------------------------------------
+    // Gate hologram delegates guarded by TextDisplay support check
+    // ------------------------------------------------------------
+    public static String createGateHologram(AstraRS plugin, Location loc, String name) {
+        if (plugin == null || !plugin.isTextDisplaySupported()) return "";
+        return DisplayUtils.createGateHologram(loc, name);
+    }
+
+    public static String validateGateHologram(AstraRS plugin, JsonObject gate, Location loc, String name) {
+        if (plugin == null || !plugin.isTextDisplaySupported()) return "";
+        return DisplayUtils.validateGateHologram(gate, loc, name);
+    }
+
+    public static void updateGateHologram(AstraRS plugin, String uuid, String name) {
+        if (plugin == null || !plugin.isTextDisplaySupported()) return;
+        DisplayUtils.updateGateHologram(uuid, name);
+    }
+
+    public static void removeGateHologram(JsonObject gate) {
+        DisplayUtils.removeGateHologram(gate);
+    }
+
+    // ------------------------------------------------------------
+    // Syncs gate name hologram for non-DISPLAY gates if supported
+    // ------------------------------------------------------------
+    public static void syncGateHologram(AstraRS plugin, JsonObject gate, Location gateLoc, String gateName) {
+        if (plugin == null || !plugin.isTextDisplaySupported() || gate == null || gateLoc == null) return;
+
+        String type = gateName;
+        if ("DISPLAY".equalsIgnoreCase(type)) {
+            DisplayUtils.removeGateHologram(gate);
+            return;
+        }
+
+        String uuid = DisplayUtils.validateGateHologram(gate, gateLoc, gateName);
+        DisplayUtils.updateGateHologram(uuid, gateName);
+    }
 
     // ============================================================
     // OGÓLNE NARZĘDZIA SIECI I ŚWIATA REDSTONE
@@ -86,20 +170,18 @@ public class GateUtils {
     }
 
     public static String getStringFrom(Block block, AstraRS plugin) {
-        String key = locToStr(block.getLocation());
-        JsonObject gate = plugin.getGateDataManager().getGate(key);
-        if (gate == null || !gate.has("current_out")) return null;
-        JsonElement output = gate.get("current_out");
+        JsonObject gate = GateRecords.at(plugin.getGateDataManager().getGates(), block.getLocation());
+        if (gate == null || !gate.has("out")) return null;
+        JsonElement output = gate.get("out");
         if (output == null || output.isJsonNull() || !output.isJsonPrimitive()) return null;
         JsonPrimitive primitive = output.getAsJsonPrimitive();
         return primitive.isString() ? primitive.getAsString() : null;
     }
 
     public static Long getNumberFrom(Block block, AstraRS plugin) {
-        String key = locToStr(block.getLocation());
-        JsonObject gate = plugin.getGateDataManager().getGate(key);
-        if (gate == null || !gate.has("current_out")) return null;
-        JsonElement output = gate.get("current_out");
+        JsonObject gate = GateRecords.at(plugin.getGateDataManager().getGates(), block.getLocation());
+        if (gate == null || !gate.has("out")) return null;
+        JsonElement output = gate.get("out");
         if (output == null || output.isJsonNull() || !output.isJsonPrimitive()) return null;
         JsonPrimitive primitive = output.getAsJsonPrimitive();
         if (!primitive.isNumber()) return null;
@@ -111,10 +193,9 @@ public class GateUtils {
     }
 
     public static Double getDoubleFrom(Block block, AstraRS plugin) {
-        String key = locToStr(block.getLocation());
-        JsonObject gate = plugin.getGateDataManager().getGate(key);
-        if (gate == null || !gate.has("current_out")) return null;
-        JsonElement output = gate.get("current_out");
+        JsonObject gate = GateRecords.at(plugin.getGateDataManager().getGates(), block.getLocation());
+        if (gate == null || !gate.has("out")) return null;
+        JsonElement output = gate.get("out");
         if (output == null || output.isJsonNull() || !output.isJsonPrimitive()) return null;
         JsonPrimitive primitive = output.getAsJsonPrimitive();
         if (!primitive.isNumber()) return null;
@@ -127,21 +208,20 @@ public class GateUtils {
     }
 
     public static Boolean getBooleanFrom(Block block, AstraRS plugin) {
-        String key = locToStr(block.getLocation());
-        JsonObject gate = plugin.getGateDataManager().getGate(key);
-        if (gate == null || !gate.has("current_out")) return null;
-        JsonElement output = gate.get("current_out");
+        JsonObject gate = GateRecords.at(plugin.getGateDataManager().getGates(), block.getLocation());
+        if (gate == null || !gate.has("out")) return null;
+        JsonElement output = gate.get("out");
         if (output == null || output.isJsonNull() || !output.isJsonPrimitive()) return null;
         JsonPrimitive primitive = output.getAsJsonPrimitive();
         return primitive.isBoolean() ? primitive.getAsBoolean() : null;
     }
 
     public static JsonElement getDataFrom(Block block, AstraRS plugin) {
-        String key = locToStr(block.getLocation());
-        JsonObject gate = plugin.getGateDataManager().getGate(key);
-        if (gate == null || !gate.has("current_out")) return null;
-        JsonElement output = gate.get("current_out");
-        if (output == null || output.isJsonNull() || !output.isJsonPrimitive()) return null;
+        if (block == null) return null;
+        JsonObject gate = GateRecords.at(plugin.getGateDataManager().getGates(), block.getLocation());
+        if (gate == null || !gate.has("out")) return null;
+        JsonElement output = gate.get("out");
+        if (output == null || output.isJsonNull()) return null;
         return output.deepCopy();
     }
 
@@ -185,26 +265,31 @@ public class GateUtils {
     }
 
     public static boolean setOutputIfChanged(JsonObject gate, JsonElement value) {
-        JsonElement previous = gate.get("current_out");
+        JsonElement previous = gate.get("out");
         JsonElement output = outputOrNull(value);
         if (Objects.equals(previous, output)) return false;
-        gate.add("current_out", output);
+        gate.add("out", output);
         return true;
     }
 
     public static void syncOutput(AstraRS plugin, JsonObject gate, GateContext ctx, String key, boolean state, boolean outputChanged) {
         if (outputChanged || state != ctx.currentState()) {
-            gate.addProperty("state", state);
-            updateOutput(plugin, key, ctx.dirs().targetBlock(), state);
+            updateOutput(plugin, key, ctx.dirs().frontBlock(), state);
         }
     }
 
-    public static BlockFace rotate90(BlockFace f) {
-        return switch (f) {
-            case EAST -> BlockFace.SOUTH;
+    public static void syncBooleanOutput(AstraRS plugin, JsonObject gate, GateContext ctx, String key, boolean value) {
+        boolean changed = GateBooleanState.set(gate, value);
+        syncOutput(plugin, gate, ctx, key, value, changed);
+    }
+
+    public static BlockFace rotate90(BlockFace face) {
+        return switch (face) {
+            case NORTH -> BlockFace.EAST;
+            case EAST  -> BlockFace.SOUTH;
             case SOUTH -> BlockFace.WEST;
-            case WEST -> BlockFace.NORTH;
-            default -> BlockFace.EAST;
+            case WEST  -> BlockFace.NORTH;
+            default -> face;
         };
     }
 
@@ -217,24 +302,53 @@ public class GateUtils {
         return BlockFace.EAST;
     }
 
-    public static String locToStr(Location l) {
-        return l.getWorld().getName() + "," + l.getBlockX() + "," + l.getBlockY() + "," + l.getBlockZ();
-    }
+    public static void spawnGateParticles(GateContext ctx) {
+        Block gate = ctx.gateBlock();
+        String type = ctx.type();
+        GateDirections dirs = ctx.dirs();
 
-    public static Location strToLoc(String s) {
-        try {
-            String[] p = s.split(",");
-            return new Location(Bukkit.getWorld(p[0]), Integer.parseInt(p[1]), Integer.parseInt(p[2]), Integer.parseInt(p[3]));
-        } catch (Exception e) {
-            return null;
+        // === BACK ===
+        if (GateParticleRules.DATA_BACK.contains(type)) {
+            spawnDataParticle(gate, dirs.back());
+        } else if (GateParticleRules.STATUS_BACK.contains(type) || ctx.inputs() == 3) {
+            spawnStatusParticle(gate, dirs.back(), ctx.powerBack());
+        }
+
+        // === OUT (FRONT) ===
+        if (GateParticleRules.DATA_OUT.contains(type)) {
+            spawnDataParticle(gate, dirs.out());
+        } else if (GateParticleRules.STATUS_OUT.contains(type)) {
+            spawnStatusParticle(gate, dirs.out(), ctx.powerFront());
+        }
+
+        // === LEFT ===
+        if (GateParticleRules.DATA_LEFT.contains(type)) {
+            spawnDataParticle(gate, dirs.left());
+        } else if (GateParticleRules.STATUS_LEFT.contains(type)) {
+            spawnStatusParticle(gate, dirs.left(), ctx.powerLeft());
+        }
+
+        // === RIGHT ===
+        if (GateParticleRules.DATA_RIGHT.contains(type)) {
+            spawnDataParticle(gate, dirs.right());
+        } else if (GateParticleRules.STATUS_RIGHT.contains(type)) {
+            spawnStatusParticle(gate, dirs.right(), ctx.powerRight());
         }
     }
 
     public static void spawnStatusParticle(Block gate, BlockFace face, Boolean active) {
+        spawnParticle(gate, face, active ? Color.LIME : Color.RED);
+    }
+
+    public static void spawnDataParticle(Block gate, BlockFace face) {
+        spawnParticle(gate, face, Color.BLUE);
+    }
+
+    private static void spawnParticle(Block gate, BlockFace face, Color color) {
         try {
             Location loc = gate.getLocation().add(0.5, 0.5, 0.5);
             loc.add(face.getDirection().multiply(0.51));
-            Color color = active ? Color.LIME : Color.RED;
+
             Particle.DustOptions dust = new Particle.DustOptions(color, 1.4F);
             gate.getWorld().spawnParticle(DUST_PARTICLE, loc, 3, 0, 0, 0, 0, dust);
         } catch (Exception ignored) {}
@@ -245,33 +359,38 @@ public class GateUtils {
     }
 
     public static void removeGate(AstraRS plugin, Location loc, boolean modifyBlock) {
-        String locStr = locToStr(loc);
+        if (plugin == null || loc == null) return;
         JsonObject gatesSection = plugin.getGateDataManager().getGates();
-        if (gatesSection == null || !gatesSection.has(locStr)) return;
+        String locStr = GateRecords.keyAt(gatesSection, loc);
+        if (locStr == null) return;
 
         JsonObject gateObj = gatesSection.getAsJsonObject(locStr);
-        String type = gateObj.has("type") ? gateObj.get("type").getAsString() : "UNKNOWN";
-        String dirName = gateObj.has("out") ? gateObj.get("out").getAsString() : "NORTH";
-        BlockFace faceOut = BlockFace.valueOf(dirName);
+        String type = GateRecords.type(locStr);
+        String dirName = gateObj.has("direction") && !gateObj.get("direction").isJsonNull()
+                ? gateObj.get("direction").getAsString().toUpperCase()
+                : "NORTH";
 
-        if (!type.equalsIgnoreCase("CABLE_DATA")) {
-            Block target = loc.getBlock().getRelative(faceOut);
-            if (target.getType() == Material.REDSTONE_TORCH || target.getType() == Material.REDSTONE_WALL_TORCH) {
-                target.setType(Material.AIR);
+        BlockFace faceOut;
+        try {
+            faceOut = BlockFace.valueOf(dirName);
+        } catch (IllegalArgumentException e) {
+            faceOut = BlockFace.NORTH;
+        }
+
+        if (!type.equalsIgnoreCase("CABLE_DATA") && !type.equalsIgnoreCase("DATA_GPIO") && loc.getWorld() != null) {
+            Block gateBlock = loc.getBlock();
+            for (BlockFace face : getOutputFaces(type, faceOut)) {
+                Block target = gateBlock.getRelative(face);
+                if (target.getType() == Material.REDSTONE_TORCH || target.getType() == Material.REDSTONE_WALL_TORCH) {
+                    target.setType(Material.AIR);
+                }
             }
         }
 
-        if ("DISPLAY".equals(type)) {
-            String uuidStr = gateObj.has("displayUUID") ? gateObj.get("displayUUID").getAsString() : null;
-            if (uuidStr != null && !uuidStr.isEmpty()) {
-                try {
-                    Entity entity = Bukkit.getEntity(UUID.fromString(uuidStr));
-                    if (entity != null) entity.remove();
-                } catch (Exception ignored) {}
-            }
-        }
+        DisplayUtils.removeGateHologram(gateObj);
+        DisplayUtils.removeDisplay(gateObj);
 
-        if (modifyBlock) {
+        if (modifyBlock && loc.getWorld() != null) {
             loc.getBlock().setType(Material.AIR);
         }
 
@@ -288,10 +407,10 @@ public class GateUtils {
             if (!entry.getValue().isJsonObject()) continue;
             JsonObject gateObj = entry.getValue().getAsJsonObject();
 
-            Location gateLoc = strToLoc(entry.getKey());
+            Location gateLoc = GateRecords.location(gateObj);
             if (gateLoc == null || !gateLoc.getWorld().equals(loc.getWorld())) continue;
 
-            String outStr = gateObj.has("out") ? gateObj.get("out").getAsString().toUpperCase() : "NORTH";
+            String outStr = gateObj.has("direction") ? gateObj.get("direction").getAsString().toUpperCase() : "NORTH";
             BlockFace outFace;
             try {
                 outFace = BlockFace.valueOf(outStr);
@@ -300,29 +419,33 @@ public class GateUtils {
             }
 
             Block gateBlock = gateLoc.getBlock();
-            Block targetBlock = gateBlock.getRelative(outFace);
-
-            if (targetBlock.getLocation().equals(loc)) {
-                return !gateBlock.getType().isAir();
+            for (BlockFace face : getOutputFaces(GateRecords.type(entry.getKey()), outFace)) {
+                Block targetBlock = gateBlock.getRelative(face);
+                if (targetBlock.getLocation().equals(loc)) {
+                    return !gateBlock.getType().isAir();
+                }
             }
         }
         return false;
     }
 
     public static void updateOutput(AstraRS plugin, String key, Block target, boolean p) {
+        updateOutput(plugin, key, target, p, null);
+    }
+
+    public static void updateOutput(AstraRS plugin, String key, Block target, boolean p, BlockFace outputFace) {
         if (target == null) return;
         JsonObject gate = plugin.getGateDataManager().getGate(key);
         if (gate == null) return;
 
-        String type = gate.has("type") ? gate.get("type").getAsString() : "";
-        if (type.equalsIgnoreCase("CABLE_DATA")) return;
-
-        String outStr = gate.has("out") ? gate.get("out").getAsString() : "NORTH";
-        BlockFace outFace;
-        try {
-            outFace = BlockFace.valueOf(outStr.toUpperCase());
-        } catch (IllegalArgumentException e) {
-            outFace = BlockFace.NORTH;
+        BlockFace outFace = outputFace;
+        if (outFace == null) {
+            String outStr = gate.has("direction") ? gate.get("direction").getAsString() : "NORTH";
+            try {
+                outFace = BlockFace.valueOf(outStr.toUpperCase(java.util.Locale.ROOT));
+            } catch (IllegalArgumentException e) {
+                outFace = BlockFace.NORTH;
+            }
         }
 
         boolean currentLit = false;
@@ -339,5 +462,15 @@ public class GateUtils {
         String blockDataString = "minecraft:redstone_wall_torch[facing=" + outFace.name().toLowerCase() + ",lit=" + p + "]";
         org.bukkit.block.data.BlockData newData = org.bukkit.Bukkit.createBlockData(blockDataString);
         target.setBlockData(newData, true);
+    }
+
+    private static Set<BlockFace> getOutputFaces(String type, BlockFace front) {
+        if (!"GPIO".equalsIgnoreCase(type)) return Set.of(front);
+        BlockFace right = rotate90(front);
+        Set<BlockFace> faces = new java.util.HashSet<>();
+        faces.add(front);
+        faces.add(right);
+        faces.add(right.getOppositeFace());
+        return Set.copyOf(faces);
     }
 }

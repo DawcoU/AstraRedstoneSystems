@@ -8,7 +8,7 @@ public record GateDirections(
         BlockFace back,
         BlockFace right,
         BlockFace left,
-        Block targetBlock,
+        Block frontBlock,
         Block backBlock,
         Block rightBlock,
         Block leftBlock

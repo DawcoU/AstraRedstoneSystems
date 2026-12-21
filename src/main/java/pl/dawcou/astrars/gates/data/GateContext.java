@@ -13,7 +13,8 @@ public record GateContext(
         boolean currentState,
         int inputs,
         GateDirections dirs,
-        boolean pBack,
-        boolean pRight,
-        boolean pLeft
+        boolean powerBack,
+        boolean powerFront,
+        boolean powerRight,
+        boolean powerLeft
 ) {}

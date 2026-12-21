@@ -5,6 +5,9 @@ api-version: '1.18'
 load: POSTWORLD
 author: DawcoU
 folia-supported: true
+softdepend:
+  - WorldEdit
+  - FastAsyncWorldEdit
 
 commands:
   bramka:
@@ -16,14 +19,13 @@ permissions:
   astrars.gates:
     description: Pozwala używać komendy /bramka
     default: op
-  astrars.admin:
-    description: Pozwala używać komend admina
-    default: op
   astrars.update:
     description: Wyświetla powiadomienia o nowej wersji
     default: op
   astrars.reload:
     description: Pozwala używać komendy /ars reload
+    default: op
+  astrars.upload:
     default: op
 
   astrars.gates.*:

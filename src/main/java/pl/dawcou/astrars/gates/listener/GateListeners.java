@@ -1,5 +1,6 @@
 package pl.dawcou.astrars.gates.listener;
 
+import pl.dawcou.astrars.gates.data.GateRecords;
 import com.google.gson.JsonObject;
 import org.bukkit.*;
 import org.bukkit.block.Block;
@@ -27,23 +28,6 @@ public class GateListeners implements Listener {
 
     public GateListeners(AstraRS plugin) {
         this.plugin = plugin;
-    }
-
-    // ----------------------------------------------------
-    // Handles player breaking the gate block directly
-    // ----------------------------------------------------
-    @EventHandler
-    public void onGateBlockBreak(BlockBreakEvent e) {
-        Block block = e.getBlock();
-        Location loc = block.getLocation();
-
-        JsonObject gatesSection = plugin.getGateDataManager().getGates();
-        String locStr = GateUtils.locToStr(loc);
-
-        if (gatesSection != null && gatesSection.has(locStr)) {
-            e.setCancelled(true);
-            GateUtils.removeGate(plugin, loc);
-        }
     }
 
     // ----------------------------------------------------
@@ -178,7 +162,6 @@ public class GateListeners implements Listener {
 
         // 2. Pobieramy DOKŁADNĄ pozycję stawiającego się bloku
         Block block = e.getBlockPlaced();
-        String locKey = GateUtils.locToStr(block.getLocation());
 
         GateDataManager manager = plugin.getGateDataManager();
         JsonObject gatesSection = manager.getGates();
@@ -187,23 +170,21 @@ public class GateListeners implements Listener {
         JsonObject gateObj = new JsonObject();
 
         BlockFace outFace = GateUtils.getDirection(e.getPlayer());
-        gateObj.addProperty("type", type.toUpperCase());
+        type = type.toUpperCase(Locale.ROOT);
+        GateRecords.setLocation(gateObj, block.getLocation());
 
         // 3. Obsługa kierunków i bezpieczne pobieranie starego bloku pod spodem
         if (type.equals("CABLE_DATA")) {
             gateObj.addProperty("power", 0);
         } else {
-            gateObj.addProperty("out", outFace.name());
-            gateObj.addProperty("state", false);
-            gateObj.add("current_out", com.google.gson.JsonNull.INSTANCE);
-
-            Block target = block.getRelative(outFace);
-            Block outputBlock = target.getRelative(BlockFace.DOWN);
-            gateObj.addProperty("oldBlock", outputBlock.getType().name());
+            gateObj.addProperty("direction", outFace.name());
+            if (!"DATA_GPIO".equals(type)) {
+                gateObj.add("out", com.google.gson.JsonNull.INSTANCE);
+            }
         }
 
         if ("DISPLAY".equals(type)) {
-            String outName = gateObj.has("out") ? gateObj.get("out").getAsString() : "NORTH";
+            String outName = gateObj.has("direction") ? gateObj.get("direction").getAsString() : "NORTH";
             String uuid = GateUtils.createDisplay(block.getLocation(), outName);
             gateObj.addProperty("displayUUID", uuid);
         }
@@ -330,7 +311,18 @@ public class GateListeners implements Listener {
         }
 
         // 6. Dopisujemy do sekcji i ZAPISUJEMY plik
-        gatesSection.add(locKey, gateObj);
+        String gateType = type;
+        if (!"DISPLAY".equalsIgnoreCase(gateType)) {
+            GateUtils.syncGateHologram(plugin, gateObj, block.getLocation(), gateType);
+        }
+
+        if (gateType.equals("CPU") || gateType.equals("MONITOR")
+                || gateType.equals("HDD") || gateType.equals("GPIO") || gateType.equals("DATA_GPIO")) {
+            String id = plugin.getDeviceRegistry().generateId(gateType);
+            gateObj.addProperty("id", id);
+        }
+
+        gatesSection.add(GateRecords.nextKey(gatesSection, gateType), gateObj);
         plugin.saveGates();
 
         e.getPlayer().sendMessage(plugin.getLanguageManager().getWithPrefix("gate.placed")
@@ -341,20 +333,20 @@ public class GateListeners implements Listener {
     @EventHandler
     public void onBreak(BlockBreakEvent e) {
         Block brokenBlock = e.getBlock();
-        String locStr = GateUtils.locToStr(brokenBlock.getLocation());
+        String locStr = GateRecords.keyAt(plugin.getGateDataManager().getGates(), brokenBlock.getLocation());
 
         GateDataManager manager = plugin.getGateDataManager();
         JsonObject gatesSection = manager.getGates();
 
         // Jeśli blok nie jest bramką - nic nie robimy, Minecraft sam wydropi zwykły blok
-        if (gatesSection == null || !gatesSection.has(locStr)) return;
+        if (locStr == null) return;
 
         JsonObject gateObj = gatesSection.getAsJsonObject(locStr);
 
         // Blokujemy domyślny drop z Minecrafta, bo to nasza customowa bramka
         e.setDropItems(false);
 
-        String type = gateObj.has("type") ? gateObj.get("type").getAsString() : "UNKNOWN";
+        String type = GateRecords.type(locStr);
 
         // Dropierz przedmiot tylko na survivalu / adventure
         if (e.getPlayer().getGameMode() != GameMode.CREATIVE) {
@@ -404,16 +396,16 @@ public class GateListeners implements Listener {
         Block block = e.getClickedBlock();
         if (block == null) return;
 
-        String locKey = GateUtils.locToStr(block.getLocation());
+        String locKey = GateRecords.keyAt(plugin.getGateDataManager().getGates(), block.getLocation());
         GateDataManager manager = plugin.getGateDataManager();
         JsonObject gatesSection = manager.getGates();
-        if (gatesSection == null || !gatesSection.has(locKey)) return;
+        if (locKey == null) return;
 
         JsonObject gateObj = gatesSection.getAsJsonObject(locKey);
-        String type = gateObj.has("type") ? gateObj.get("type").getAsString() : "";
+        String type = GateRecords.type(locKey);
         Player p = e.getPlayer();
 
-        if (type.matches("OR|NOR|AND|NAND|XOR|XNOR|COUNTER|CLOCK|REPEATER|SENSOR|NUMBER_SENDER|DECODER|MATH|COMPARATOR|RANDOM_NUMBER|BATTERY")) {
+        if (type.matches("CPU|OR|NOR|AND|NAND|XOR|XNOR|COUNTER|CLOCK|REPEATER|SENSOR|NUMBER_SENDER|DECODER|MATH|COMPARATOR|RANDOM_NUMBER|BATTERY")) {
             e.setCancelled(true);
             plugin.getGateGUI().openGUI(p, locKey, gateObj, type);
         }

@@ -102,6 +102,15 @@ public class GateCommand implements CommandExecutor, TabCompleter {
                     case "REPEATER", "PULSER" -> Material.YELLOW_CONCRETE;
                     default -> null;
                 };
+                case "computer" -> switch (type) {
+                    case "ROM" -> Material.GRAY_CONCRETE;
+                    case "CPU" -> Material.RED_CONCRETE;
+                    case "MONITOR" -> Material.TINTED_GLASS;
+                    case "HDD" -> Material.BLUE_CONCRETE;
+                    case "GPIO" -> Material.ORANGE_CONCRETE;
+                    case "DATA_GPIO" -> Material.LIGHT_BLUE_CONCRETE;
+                    default -> null;
+                };
                 default -> null;
             };
 
@@ -146,7 +155,7 @@ public class GateCommand implements CommandExecutor, TabCompleter {
 
             } else if (type.equals("NUMBER_SENDER") || type.equals("DECODER")) {
                 if (args.length < 3) {
-                    player.sendMessage(plugin.getLanguageManager().getWithPrefix("gate-cmd.provide-value"));
+                    player.sendMessage(plugin.getLanguageManager().getWithPrefix("gate-cmd.provide.value"));
                     plugin.getSoundManager().playSound(player, SoundManager.SoundType.FAIL);
                     return true;
                 }
@@ -158,7 +167,7 @@ public class GateCommand implements CommandExecutor, TabCompleter {
                         throw new NumberFormatException();
                     }
                 } catch (NumberFormatException e) {
-                    player.sendMessage(plugin.getLanguageManager().getWithPrefix("gate-cmd.not-a-number"));
+                    player.sendMessage(plugin.getLanguageManager().getWithPrefix("gate-cmd.validation.not-a-number"));
                     plugin.getSoundManager().playSound(player, SoundManager.SoundType.FAIL);
                     return true;
                 }
@@ -169,7 +178,7 @@ public class GateCommand implements CommandExecutor, TabCompleter {
             } else if (type.equals("RANDOM_NUMBER")) {
                 if (args.length < 3) {
                     player.sendMessage(plugin.getLanguageManager()
-                            .getWithPrefix("gate-cmd.provide-range"));
+                            .getWithPrefix("gate-cmd.provide.range"));
                     plugin.getSoundManager().playSound(player, SoundManager.SoundType.FAIL);
                     return true;
                 }
@@ -180,7 +189,7 @@ public class GateCommand implements CommandExecutor, TabCompleter {
 
                 if (!matcher.matches()) {
                     player.sendMessage(plugin.getLanguageManager()
-                            .getWithPrefix("gate-cmd.wrong-format"));
+                            .getWithPrefix("gate-cmd.format.range"));
                     plugin.getSoundManager().playSound(player, SoundManager.SoundType.FAIL);
                     return true;
                 }
@@ -195,7 +204,7 @@ public class GateCommand implements CommandExecutor, TabCompleter {
 
                     if (min > max) {
                         player.sendMessage(plugin.getLanguageManager()
-                                .getWithPrefix("gate-cmd.min-greater-than-max"));
+                                .getWithPrefix("gate-cmd.validation.min-greater-than-max"));
                         plugin.getSoundManager().playSound(player, SoundManager.SoundType.FAIL);
                         return true;
                     }
@@ -205,14 +214,14 @@ public class GateCommand implements CommandExecutor, TabCompleter {
 
                 } catch (NumberFormatException e) {
                     player.sendMessage(plugin.getLanguageManager()
-                            .getWithPrefix("gate-cmd.not-a-number"));
+                            .getWithPrefix("gate-cmd.validation.not-a-number"));
                     plugin.getSoundManager().playSound(player, SoundManager.SoundType.FAIL);
                     return true;
                 }
 
             } else if (type.equals("MATH")) {
                 if (args.length < 3) {
-                    player.sendMessage(plugin.getLanguageManager().getWithPrefix("gate-cmd.provide-mode"));
+                    player.sendMessage(plugin.getLanguageManager().getWithPrefix("gate-cmd.provide.mode"));
                     plugin.getSoundManager().playSound(player, SoundManager.SoundType.FAIL);
                     return true;
                 }
@@ -238,7 +247,7 @@ public class GateCommand implements CommandExecutor, TabCompleter {
 
             } else if (type.equals("COMPARATOR")) {
                 if (args.length < 3) {
-                    player.sendMessage(plugin.getLanguageManager().getWithPrefix("gate-cmd.provide-sign"));
+                    player.sendMessage(plugin.getLanguageManager().getWithPrefix("gate-cmd.provide.sign"));
                     plugin.getSoundManager().playSound(player, SoundManager.SoundType.FAIL);
                     return true;
                 }
@@ -246,7 +255,7 @@ public class GateCommand implements CommandExecutor, TabCompleter {
                 String sign = args[2];
 
                 if (!sign.matches(">|<|==|!=|>=|<=")) {
-                    player.sendMessage(plugin.getLanguageManager().getWithPrefix("gate-cmd.invalid-sign"));
+                    player.sendMessage(plugin.getLanguageManager().getWithPrefix("gate-cmd.invalid.sign"));
                     plugin.getSoundManager().playSound(player, SoundManager.SoundType.FAIL);
                     return true;
                 }
@@ -255,13 +264,13 @@ public class GateCommand implements CommandExecutor, TabCompleter {
 
             } else if (type.equals("COUNTER")) {
                 if (args.length < 3) {
-                    player.sendMessage(plugin.getLanguageManager().getWithPrefix("gate-cmd.provide-limit"));
+                    player.sendMessage(plugin.getLanguageManager().getWithPrefix("gate-cmd.provide.limit"));
                     plugin.getSoundManager().playSound(player, SoundManager.SoundType.FAIL);
                     return true;
                 }
 
                 if (!args[2].matches("-?\\d+")) {
-                    player.sendMessage(plugin.getLanguageManager().getWithPrefix("gate-cmd.not-a-number"));
+                    player.sendMessage(plugin.getLanguageManager().getWithPrefix("gate-cmd.validation.not-a-number"));
                     plugin.getSoundManager().playSound(player, SoundManager.SoundType.FAIL);
                     return true;
                 }
@@ -269,7 +278,7 @@ public class GateCommand implements CommandExecutor, TabCompleter {
                 int val = Integer.parseInt(args[2]);
 
                 if (val < 1 || val > 100) {
-                    player.sendMessage(plugin.getLanguageManager().getWithPrefix("gate-cmd.limit-range"));
+                    player.sendMessage(plugin.getLanguageManager().getWithPrefix("gate-cmd.range.limit"));
                     plugin.getSoundManager().playSound(player, SoundManager.SoundType.FAIL);
                     return true;
                 }
@@ -284,7 +293,7 @@ public class GateCommand implements CommandExecutor, TabCompleter {
                 }
 
                 if (!args[2].matches("-?\\d+")) {
-                    player.sendMessage(plugin.getLanguageManager().getWithPrefix("gate-cmd.not-a-number"));
+                    player.sendMessage(plugin.getLanguageManager().getWithPrefix("gate-cmd.validation.not-a-number"));
                     plugin.getSoundManager().playSound(player, SoundManager.SoundType.FAIL);
                     return true;
                 }
@@ -292,7 +301,7 @@ public class GateCommand implements CommandExecutor, TabCompleter {
                 int val = Integer.parseInt(args[2]);
 
                 if (val < 1 || val > 15) {
-                    player.sendMessage(plugin.getLanguageManager().getWithPrefix("gate-cmd.range-bounds"));
+                    player.sendMessage(plugin.getLanguageManager().getWithPrefix("gate-cmd.range.gate"));
                     plugin.getSoundManager().playSound(player, SoundManager.SoundType.FAIL);
                     return true;
                 }
@@ -303,7 +312,7 @@ public class GateCommand implements CommandExecutor, TabCompleter {
                 boolean isClock = type.contains("CLOCK");
 
                 if (args.length < 3) {
-                    String msgKey = isClock ? "gate-cmd.provide-frequency" : "gate-cmd.provide-delay";
+                    String msgKey = isClock ? "gate-cmd.provide.frequency" : "gate-cmd.provide.delay";
                     player.sendMessage(plugin.getLanguageManager().getWithPrefix(msgKey));
                     plugin.getSoundManager().playSound(player, SoundManager.SoundType.FAIL);
                     return true;
@@ -312,7 +321,7 @@ public class GateCommand implements CommandExecutor, TabCompleter {
                 String input = args[2].toLowerCase();
 
                 if (!input.endsWith("t") && !input.endsWith("s")) {
-                    player.sendMessage(plugin.getLanguageManager().getWithPrefix("gate-cmd.provide-unit"));
+                    player.sendMessage(plugin.getLanguageManager().getWithPrefix("gate-cmd.provide.unit"));
                     plugin.getSoundManager().playSound(player, SoundManager.SoundType.FAIL);
                     return true;
                 }
@@ -320,7 +329,7 @@ public class GateCommand implements CommandExecutor, TabCompleter {
                 String numStr = input.substring(0, input.length() - 1);
 
                 if (!numStr.matches("-?\\d+")) {
-                    player.sendMessage(plugin.getLanguageManager().getWithPrefix("gate-cmd.invalid-time"));
+                    player.sendMessage(plugin.getLanguageManager().getWithPrefix("gate-cmd.format.time"));
                     plugin.getSoundManager().playSound(player, SoundManager.SoundType.FAIL);
                     return true;
                 }
@@ -330,14 +339,14 @@ public class GateCommand implements CommandExecutor, TabCompleter {
                 if (input.endsWith("t")) {
                     // Zegar i repeater mają ten sam limit od 1 ticka
                     if (val < 1 || val > 200) {
-                        String msgKey = isClock ? "gate-cmd.clock-ticks-range" : "gate-cmd.repeater-ticks-range";
+                        String msgKey = isClock ? "gate-cmd.range.clock-ticks" : "gate-cmd.range.repeater-ticks";
                         player.sendMessage(plugin.getLanguageManager().getWithPrefix(msgKey));
                         plugin.getSoundManager().playSound(player, SoundManager.SoundType.FAIL);
                         return true;
                     }
                 } else if (input.endsWith("s")) {
                     if (val < 1 || val > 10) {
-                        String msgKey = isClock ? "gate-cmd.clock-seconds-range" : "gate-cmd.repeater-seconds-range";
+                        String msgKey = isClock ? "gate-cmd.range.clock-seconds" : "ggate-cmd.range.repeater-seconds";
                         player.sendMessage(plugin.getLanguageManager().getWithPrefix(msgKey));
                         plugin.getSoundManager().playSound(player, SoundManager.SoundType.FAIL);
                         return true;
@@ -348,7 +357,7 @@ public class GateCommand implements CommandExecutor, TabCompleter {
 
             } else if (type.equals("STRING_SENDER") || type.equals("STRING_DECODER")) {
                 if (args.length < 3) {
-                    player.sendMessage(plugin.getLanguageManager().getWithPrefix("gate-cmd.provide-text"));
+                    player.sendMessage(plugin.getLanguageManager().getWithPrefix("gate-cmd.provide.text"));
                     plugin.getSoundManager().playSound(player, SoundManager.SoundType.FAIL);
                     return true;
                 }
@@ -364,7 +373,7 @@ public class GateCommand implements CommandExecutor, TabCompleter {
 
             } else if (type.equals("STRING_COMPARATOR")) {
                 if (args.length < 3) {
-                    player.sendMessage(plugin.getLanguageManager().getWithPrefix("gate-cmd.provide-string-mode"));
+                    player.sendMessage(plugin.getLanguageManager().getWithPrefix("gate-cmd.provide.string-mode"));
                     plugin.getSoundManager().playSound(player, SoundManager.SoundType.FAIL);
                     return true;
                 }
@@ -372,7 +381,7 @@ public class GateCommand implements CommandExecutor, TabCompleter {
                 String mode = args[2].toUpperCase();
 
                 if (!mode.matches("==|EQUALS|EQUALS_IGNORE_CASE|=I|CONTAINS|STARTS_WITH|ENDS_WITH|EMPTY")) {
-                    player.sendMessage(plugin.getLanguageManager().getWithPrefix("gate-cmd.invalid-string-sign"));
+                    player.sendMessage(plugin.getLanguageManager().getWithPrefix("gate-cmd.invalid.string-sign"));
                     plugin.getSoundManager().playSound(player, SoundManager.SoundType.FAIL);
                     return true;
                 }
@@ -412,7 +421,7 @@ public class GateCommand implements CommandExecutor, TabCompleter {
                 }
 
                 if (args.length == 1) {
-                    Arrays.asList("logic", "memory", "number", "boolean", "string", "data", "space", "time").forEach(c -> {
+                    Arrays.asList("logic", "memory", "number", "boolean", "string", "data", "space", "time", "computer").forEach(c -> {
                         if (c.startsWith(args[0].toLowerCase()) && player.hasPermission("astrars.gates." + c.toLowerCase())) {
                             hints.add(c);
                         }
@@ -437,6 +446,7 @@ public class GateCommand implements CommandExecutor, TabCompleter {
                                 Arrays.asList("CABLE_DATA", "DISPLAY", "TRANSISTOR", "DISK", "RAM", "BATTERY", "DATA_DETECTOR");
                         case "space" -> Arrays.asList("SENDER", "RECEIVER", "SENSOR");
                         case "time" -> Arrays.asList("CLOCK", "REPEATER", "PULSER");
+                        case "computer" -> Arrays.asList("ROM", "CPU", "MONITOR", "HDD", "GPIO", "DATA_GPIO");
                         default -> Collections.emptyList();
                     };
                     types.forEach(t -> {

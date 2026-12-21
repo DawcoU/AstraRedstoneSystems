@@ -12,18 +12,27 @@ import pl.dawcou.astrars.commands.AstraRSCommand;
 import pl.dawcou.astrars.commands.GateCommand;
 import pl.dawcou.astrars.gates.gui.GateGUI;
 import pl.dawcou.astrars.gates.listener.GateListeners;
-import pl.dawcou.astrars.file.FilesConverter;
+import pl.dawcou.astrars.file.converters.MigrationManager;
 import pl.dawcou.astrars.file.FilesUpdater;
 import pl.dawcou.astrars.file.GateDataManager;
-import pl.dawcou.astrars.gates.types.*;
+import pl.dawcou.astrars.gates.types.basic.BasicGates;
+import pl.dawcou.astrars.gates.types.bool.BooleanGates;
+import pl.dawcou.astrars.gates.types.computer.ComputerGates;
+import pl.dawcou.astrars.gates.types.computer.device.DeviceRegistry;
+import pl.dawcou.astrars.gates.types.computer.packet.PacketManager;
+import pl.dawcou.astrars.gates.types.data.DataGates;
+import pl.dawcou.astrars.gates.types.memory.MemoryGates;
+import pl.dawcou.astrars.gates.types.number.NumberGates;
+import pl.dawcou.astrars.gates.types.space.SpaceGates;
+import pl.dawcou.astrars.gates.types.string.StringGates;
+import pl.dawcou.astrars.gates.types.time.TimeGates;
 import pl.dawcou.astrars.listeners.GateCleanupListeners;
 import pl.dawcou.astrars.listeners.PlayerListeners;
-import pl.dawcou.astrars.listeners.SelectionListeners;
 import pl.dawcou.astrars.system.*;
 import pl.dawcou.astrars.gates.data.GateValidator;
-import pl.dawcou.astrars.selection.SelectionManager;
 import pl.dawcou.astrars.system.updater.AutoUpdater;
 import pl.dawcou.astrars.system.updater.UpdateChecker;
+import pl.dawcou.astrars.worldedit.WorldEditGateIntegration;
 
 import java.util.concurrent.TimeUnit;
 
@@ -54,6 +63,11 @@ public class AstraRS extends JavaPlugin {
     private DataGates dataGates;
     private SpaceGates spaceGates;
 
+    private ComputerGates computerGates;
+
+    private DeviceRegistry deviceRegistry;
+    private PacketManager packetManager;
+
     private GateGUI gateGUI;
 
     // ----------------------------------------------------------------------------------------------------
@@ -69,7 +83,7 @@ public class AstraRS extends JavaPlugin {
     private AutoUpdater autoUpdater;
 
     // ----------------------------------------------------------------------------------------------------
-    // GETTERY - SYSTEMOWE I GLOWNE
+    // GETTERY - SYSTEMOWE I GŁÓWNE
     // ----------------------------------------------------------------------------------------------------
 
     public static AstraRS getInstance() { return instance; }
@@ -94,8 +108,12 @@ public class AstraRS extends JavaPlugin {
     }
 
     // ----------------------------------------------------------------------------------------------------
-    // GETTERY - SYSTEMOWE I GLOWNE
+    // GETTERY - NARZĘDZIOWE
     // ----------------------------------------------------------------------------------------------------
+
+    public DeviceRegistry getDeviceRegistry() { return deviceRegistry; }
+    public PacketManager getPacketManager() { return packetManager; }
+    public void reloadCpu(String key) { computerGates.reloadCpu(key); }
 
     public GateGUI getGateGUI() { return gateGUI; }
 
@@ -129,15 +147,15 @@ public class AstraRS extends JavaPlugin {
         schedulerManager = new SchedulerManager(this);
         soundManager = new SoundManager(this);
 
-        // 2. Menedżer języka i jego natychmiastowy BOOTSTRAP (aby getLang() i wiadomości nie były null)
+        // 2. Menedżer języka i jego natychmiastowy BOOTSTRAP
         languageManager = new LanguageManager(this);
         languageManager.bootstrap();
 
-        // 3. NoticeManager (teraz ma już bezpieczny dostęp do zainicjalizowanego LanguageManagera)
+        // 3. NoticeManager
         noticeManager = new NoticeManager(this);
 
-        // 4. Migracje i aktualizacje plików (mogą bezpiecznie wysyłać logi przez NoticeManager)
-        new FilesConverter(this).runAllMigrations();
+        // 4. Migracje i aktualizacje plików
+        new MigrationManager(this).migrate();
 
         updateChecker = new UpdateChecker(this, "6PT3nWjN");
         autoUpdater = new AutoUpdater(this, "6PT3nWjN");
@@ -145,13 +163,20 @@ public class AstraRS extends JavaPlugin {
         filesUpdater = new FilesUpdater(this);
         filesUpdater.check();
 
-        // 5. Pełne przeładowanie języka (po ewentualnej aktualizacji plików lang przez FilesUpdater)
+        // 5. Pełne przeładowanie języka
         languageManager.reload();
 
         // 6. Menedżery danych i logiki bramek
         gateValidator = new GateValidator();
         gateDataManager = new GateDataManager(this);
-        gateDataManager.load(); // Najpierw ładujemy dane!
+        gateDataManager.load();
+
+        deviceRegistry = new DeviceRegistry(gateDataManager);
+        packetManager = new PacketManager(deviceRegistry);
+
+        WorldEditGateIntegration worldEditIntegration = new WorldEditGateIntegration(this, gateDataManager);
+
+        getServer().getPluginManager().registerEvents(worldEditIntegration, this);
 
         basicGates = new BasicGates(this, gateValidator);
         memoryGates = new MemoryGates(this, gateValidator);
@@ -162,11 +187,12 @@ public class AstraRS extends JavaPlugin {
         dataGates = new DataGates(this, gateValidator);
         spaceGates = new SpaceGates(this, gateValidator);
 
+        computerGates = new ComputerGates(this, gateValidator);
+
         gateGUI = new GateGUI(this);
 
         // 7. Komendy i selekcje
-        SelectionManager selectionManager = new SelectionManager(this, gateDataManager);
-        AstraRSCommand astraRSCommand = new AstraRSCommand(this, selectionManager);
+        AstraRSCommand astraRSCommand = new AstraRSCommand(this);
         GateCommand gateCommand = new GateCommand(this);
 
         debugEnabled = getConfig().getBoolean("settings.debug-mode", false);
@@ -178,29 +204,31 @@ public class AstraRS extends JavaPlugin {
         pm.registerEvents(new GateCleanupListeners(this), this);
         pm.registerEvents(new PlayerListeners(this), this);
         pm.registerEvents(new GateGUI(this), this);
-        pm.registerEvents(new SelectionListeners(this, selectionManager), this);
 
         registerCommand("bramka", gateCommand, gateCommand);
         registerCommand("astraredstonesystems", astraRSCommand, astraRSCommand);
 
         // Pętla bramek - synchronicznie co 1 tick
         schedulerManager.runSyncRepeating(() -> {
-            numberGates.runNumberGates();
-            booleanGates.runBooleanGates();
-            stringGates.runStringGates();
-            dataGates.runDataGates();
-
             basicGates.runBasicGates();
             memoryGates.runMemoryGates();
             timeGates.runTimeGates();
             spaceGates.runSpaceGates();
+
+            numberGates.runNumberGates();
+            stringGates.runStringGates();
+            booleanGates.runBooleanGates();
+
+            dataGates.runDataGates();
+
+            computerGates.runComputerGates();
         }, 1L, 1L);
 
         // Zapis bramek — asynchronicznie co 5 minut
         schedulerManager.runAsyncRepeating(this::saveGates, 5, 5, TimeUnit.MINUTES);
 
         // LOGO STARTOWE
-        noticeManager.sendStartupLogo();
+        noticeManager.sendStartupMessage();
 
         // Sprawdzanie aktualizacji
         if (getConfig().getBoolean("settings.update.check-updates", true)) {
@@ -215,7 +243,7 @@ public class AstraRS extends JavaPlugin {
 
         languageManager.printMissingKeys();
 
-        noticeManager.sendShutdownLogo();
+        noticeManager.sendShutdownMessage();
     }
 
     public void reload() {
@@ -244,9 +272,5 @@ public class AstraRS extends JavaPlugin {
             cmd.setExecutor(executor);
             cmd.setTabCompleter(completer);
         }
-    }
-
-    public String getAuthor() {
-        return "DawcoU";
     }
 }

@@ -4,11 +4,15 @@ plugins {
 }
 
 group = 'pl.dawcou'
-version = '1.7.0'
+version = '2.0.0-beta1'
 
 repositories {
     mavenCentral()
     maven { url = 'https://repo.papermc.io/repository/maven-public/' }
+    maven {
+        name = "enginehub"
+        url = "https://maven.enginehub.org/repo/"
+    }
 }
 
 dependencies {
@@ -16,6 +20,9 @@ dependencies {
 
     // Biblioteka bStats
     implementation 'org.bstats:bstats-bukkit:3.2.1'
+
+    // API WorldEdit
+    compileOnly 'com.sk89q.worldedit:worldedit-bukkit:7.3.0'
 
     // Kyori Adventure API oraz Minidown/Legacy text (dla pełnego wsparcia komponentów)
     implementation 'net.kyori:adventure-platform-bukkit:4.4.1'
@@ -31,7 +38,45 @@ java {
     }
 }
 
+def buildNumberFile = file('src/main/resources/build.properties')
+
+tasks.register('incrementBuildNumber') {
+    group = 'build'
+    description = 'Increments the plugin build number.'
+
+    inputs.file(buildNumberFile)
+
+    doLast {
+        def properties = new Properties()
+
+        buildNumberFile.withInputStream {
+            properties.load(it)
+        }
+
+        int buildNumber = properties.getProperty('build', '1000').toInteger() + 1
+
+        properties.setProperty('build', buildNumber.toString())
+
+        def buildDate = java.time.LocalDateTime.now().format(
+                java.time.format.DateTimeFormatter.ofPattern('yyyy-MM-dd HH:mm:ss')
+        )
+
+        def content =
+                """\
+        # AstraLogin Build Information
+        # Build date: ${buildDate}
+        build=${buildNumber}
+        """
+
+        buildNumberFile.setText(content, 'UTF-8')
+
+        println "Building AstraRS #${buildNumber} (${buildDate})"
+    }
+}
+
 tasks.named('processResources', ProcessResources).configure {
+    dependsOn tasks.named('incrementBuildNumber')
+
     filteringCharset = 'UTF-8'
 
     def pluginVersion = project.version.toString()

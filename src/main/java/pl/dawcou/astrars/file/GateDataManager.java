@@ -9,10 +9,10 @@ import com.google.gson.JsonParser;
 import com.google.gson.stream.MalformedJsonException;
 import pl.dawcou.astrars.AstraRS;
 
-import java.io.File;
-import java.io.FileReader;
-import java.io.FileWriter;
-import java.io.IOException;
+import java.io.*;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.StandardCopyOption;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -26,7 +26,9 @@ public class GateDataManager {
     private final AstraRS plugin;
     private final File file;
     private final Gson gson;
+
     private JsonObject root;
+    private JsonObject cachedRoot;
     private boolean loadedSuccessfully = false;
 
     public GateDataManager(AstraRS plugin) {
@@ -46,43 +48,66 @@ public class GateDataManager {
             if (file.getParentFile() != null) {
                 file.getParentFile().mkdirs();
             }
-            save(); // Tworzy świeży plik gates.json na dysku z pustą strukturą {}
+
+            save();
             return;
         }
 
-        try (FileReader reader = new FileReader(file)) {
+        try (BufferedReader reader = Files.newBufferedReader(
+                file.toPath(),
+                StandardCharsets.UTF_8
+        )) {
             JsonElement parsed = JsonParser.parseReader(reader);
+
             if (parsed != null && parsed.isJsonObject()) {
                 this.root = parsed.getAsJsonObject();
+                this.cachedRoot = root.deepCopy();
                 this.loadedSuccessfully = true;
-            } else {
-                plugin.getLogger().warning("[GateDataManager] The file 'gates.json' does not contain a valid JSON Object. Resetting structure.");
-                this.root = new JsonObject();
-                this.loadedSuccessfully = false;
+                return;
             }
+
+            plugin.getLogger().severe(
+                    "File '" + file.getName()
+                            + "' does not contain a valid JSON Object!"
+            );
+
+            recoverCorruptedFile();
+
         } catch (JsonParseException e) {
-            this.root = new JsonObject();
-            this.loadedSuccessfully = false; // Block save() from overwriting disk content
             logFormattedJsonError(e);
+            recoverCorruptedFile();
+
         } catch (IOException e) {
-            plugin.getLogger().severe("[GateDataManager] Could not read 'gates.json' due to I/O error: " + e.getMessage());
-            this.root = new JsonObject();
             this.loadedSuccessfully = false;
+
+            plugin.getLogger().severe(
+                    "Could not read '" + file.getName()
+                            + "': " + e.getMessage()
+            );
         }
     }
 
     public void save() {
-        // Safe check: do NOT overwrite gates.json if the file was corrupted during load()
         if (!loadedSuccessfully) {
-            plugin.getLogger().warning("[GateDataManager] Save skipped! The 'gates.json' file is corrupted or failed to load.");
+            plugin.getLogger().warning(
+                    "Save skipped! "
+                            + "Gate data file is unavailable or corrupted."
+            );
             return;
         }
 
         synchronized (this) {
-            try (FileWriter writer = new FileWriter(file)) {
+            try (BufferedWriter writer = Files.newBufferedWriter(
+                    file.toPath(),
+                    StandardCharsets.UTF_8
+            )) {
                 gson.toJson(root, writer);
+                cachedRoot = root.deepCopy();
+
             } catch (IOException e) {
-                plugin.getLogger().severe("[GateDataManager] Could not save 'gates.json': " + e.getMessage());
+                plugin.getLogger().severe(
+                        "Could not save gate data: " + e.getMessage()
+                );
             }
         }
     }
@@ -118,14 +143,15 @@ public class GateDataManager {
         String details = extractErrorDetails(cause != null ? cause.getMessage() : message);
 
         plugin.getLogger().severe("==================================================");
-        plugin.getLogger().severe("Failed to parse 'gates.json'!");
+        plugin.getLogger().severe("Failed to parse '" + file.getName() + "'!");
+
         if (line != -1 && column != -1) {
             plugin.getLogger().severe("  -> Syntax error at Line: " + line + ", Column: " + column);
         } else {
             plugin.getLogger().severe("  -> Syntax error location could not be calculated precisely.");
         }
         plugin.getLogger().severe("  -> Issue details: " + details);
-        plugin.getLogger().severe("  -> File saving HAS BEEN BLOCKED to prevent wiping data!");
+        plugin.getLogger().severe("  -> Attempting to quarantine corrupted file...");
         plugin.getLogger().severe("==================================================");
     }
 
@@ -156,6 +182,95 @@ public class GateDataManager {
         }
 
         return rawMessage;
+    }
+
+    private void recoverCorruptedFile() {
+        JsonObject cachedData = cachedRoot != null
+                ? cachedRoot.deepCopy()
+                : null;
+
+        File corruptedFile = new File(
+                file.getParentFile(),
+                file.getName() + ".corrupted"
+        );
+
+        int backupNumber = 1;
+
+        while (corruptedFile.exists()) {
+            corruptedFile = new File(
+                    file.getParentFile(),
+                    "gates-" + backupNumber + ".json.corrupted"
+            );
+
+            backupNumber++;
+        }
+
+        try {
+            try {
+                Files.move(
+                        file.toPath(),
+                        corruptedFile.toPath(),
+                        StandardCopyOption.ATOMIC_MOVE
+                );
+            } catch (java.nio.file.AtomicMoveNotSupportedException e) {
+                Files.move(file.toPath(), corruptedFile.toPath());
+            }
+
+        } catch (IOException e) {
+            this.root = cachedData != null
+                    ? cachedData
+                    : new JsonObject();
+
+            this.loadedSuccessfully = false;
+
+            plugin.getLogger().severe(
+                    "CRITICAL: Could not quarantine corrupted file '"
+                            + file.getName() + "': " + e.getMessage()
+            );
+
+            return;
+        }
+
+        JsonObject recoveredData = cachedData != null
+                ? cachedData
+                : new JsonObject();
+
+        try (BufferedWriter writer = Files.newBufferedWriter(
+                file.toPath(),
+                StandardCharsets.UTF_8
+        )) {
+            gson.toJson(recoveredData, writer);
+
+            this.root = recoveredData;
+            this.cachedRoot = recoveredData.deepCopy();
+            this.loadedSuccessfully = true;
+
+            if (cachedData != null) {
+                plugin.getLogger().warning(
+                        "Corrupted file '" + file.getName()
+                                + "' was quarantined. "
+                                + "Gate data has been restored from cache."
+                );
+            } else {
+                plugin.getLogger().severe(
+                        "CRITICAL DATA LOSS WARNING: "
+                                + "Corrupted file '" + file.getName()
+                                + "' was quarantined, but no cached data was available. "
+                                + "A new empty JSON file has been created. "
+                                + "Original data is preserved in '"
+                                + corruptedFile.getName() + "'."
+                );
+            }
+
+        } catch (IOException e) {
+            this.root = recoveredData;
+            this.loadedSuccessfully = false;
+
+            plugin.getLogger().severe(
+                    "CRITICAL: Could not create replacement file '"
+                            + file.getName() + "': " + e.getMessage()
+            );
+        }
     }
 
     // ----------------------------------------------------------------------------------------------------

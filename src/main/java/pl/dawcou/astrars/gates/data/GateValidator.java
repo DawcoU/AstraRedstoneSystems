@@ -22,18 +22,14 @@ public class GateValidator {
             Set.of("EQUALS", "EQUALS_IGNORE_CASE", "CONTAINS",
                     "STARTS_WITH", "ENDS_WITH", "EMPTY");
 
-    public boolean isValid(JsonObject gate) {
+    public boolean isValid(String type, JsonObject gate) {
         if (gate == null) return false;
 
         try {
-            String type = gate.has("type")
-                    ? gate.get("type").getAsString().toUpperCase(Locale.ROOT)
-                    : "";
+            if (type == null || type.isEmpty() || !gate.has("loc") || !gate.get("loc").isJsonObject()) return false;
 
-            if (type.isEmpty()) return false;
-
-            String outName = gate.has("out")
-                    ? gate.get("out").getAsString().toUpperCase(Locale.ROOT)
+            String outName = gate.has("direction")
+                    ? gate.get("direction").getAsString().toUpperCase(Locale.ROOT)
                     : "NORTH";
 
             try {

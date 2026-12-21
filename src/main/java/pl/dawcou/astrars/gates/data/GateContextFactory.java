@@ -9,64 +9,88 @@ import pl.dawcou.astrars.AstraRS;
 import pl.dawcou.astrars.gates.utils.GateUtils;
 
 import java.util.Map;
+import java.util.Set;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
 import java.util.function.Consumer;
 
 public class GateContextFactory {
+
+    private static final Set<String> DATA_INPUT_TYPES = Stream.of(
+                    GateUtils.GateParticleRules.DATA_BACK,
+                    GateUtils.GateParticleRules.DATA_LEFT,
+                    GateUtils.GateParticleRules.DATA_RIGHT
+            )
+            .flatMap(Set::stream)
+            .collect(Collectors.toUnmodifiableSet());
 
     private static GateContext create(Map.Entry<String, JsonElement> entry, GateValidator validator, AstraRS plugin) {
         String key = entry.getKey();
         if (!entry.getValue().isJsonObject()) return null;
 
         JsonObject gateObj = entry.getValue().getAsJsonObject();
-        if (!validator.isValid(gateObj)) return null;
+        String type = GateRecords.type(key);
+        if (!validator.isValid(type, gateObj)) return null;
 
-        Location loc = GateUtils.strToLoc(key);
+        Location loc = GateRecords.location(gateObj);
         if (loc == null) return null;
 
         Block gate = loc.getBlock();
-        String type = gateObj.has("type") ? gateObj.get("type").getAsString().toUpperCase() : "";
 
         // Parsowanie kierunków
-        String outStr = gateObj.has("out") ? gateObj.get("out").getAsString().toUpperCase() : "NORTH";
-        BlockFace out = BlockFace.valueOf(outStr);
-        BlockFace back = out.getOppositeFace();
-        BlockFace right = GateUtils.rotate90(out);
+        String outStr = gateObj.has("direction") ? gateObj.get("direction").getAsString().toUpperCase(java.util.Locale.ROOT) : "NORTH";
+        BlockFace front = BlockFace.valueOf(outStr);
+        BlockFace back = front.getOppositeFace();
+        BlockFace right = GateUtils.rotate90(front);
         BlockFace left = right.getOppositeFace();
 
         // Bloki sąsiadujące
-        Block targetBlock = gate.getRelative(out);
+        Block frontBlock = gate.getRelative(front);
         Block backBlock = gate.getRelative(back);
         Block rightBlock = gate.getRelative(right);
         Block leftBlock = gate.getRelative(left);
 
         GateDirections dirs = new GateDirections(
-                out, back, right, left,
-                targetBlock, backBlock, rightBlock, leftBlock
+                front, back, right, left,
+                frontBlock, backBlock, rightBlock, leftBlock
         );
 
-        // Sygnały wejściowe: dane logiczne z kabla mają pierwszeństwo
-        boolean pBack = getInputState(backBlock, plugin);
-        boolean pRight = getInputState(rightBlock, plugin);
-        boolean pLeft = getInputState(leftBlock, plugin);
+        // Sygnały wejściowe
+        boolean powerFront = hasPower(frontBlock, type, plugin);
+        boolean powerBack = hasPower(backBlock, type, plugin);
+        boolean powerRight = hasPower(rightBlock, type, plugin);
+        boolean powerLeft = hasPower(leftBlock, type, plugin);
 
-        boolean currentState = gateObj.has("state") && gateObj.get("state").getAsBoolean();
+        boolean currentState = GateBooleanState.read(gateObj);
         int inputs = gateObj.has("inputs") ? gateObj.get("inputs").getAsInt() : 2;
 
         return new GateContext(
                 key, gateObj, loc, gate, type, currentState, inputs,
-                dirs, pBack, pRight, pLeft
+                dirs,
+                powerBack,
+                powerFront,
+                powerRight,
+                powerLeft
         );
     }
 
     public static void createAndRun(Map.Entry<String, JsonElement> entry, GateValidator validator, AstraRS plugin, Consumer<GateContext> action) {
-        String key = entry.getKey();
-        Location loc = GateUtils.strToLoc(key);
+        if (!entry.getValue().isJsonObject()) return;
+        Location loc = GateRecords.location(entry.getValue().getAsJsonObject());
         if (loc == null) return;
 
         // Przenosimy wykonanie na wątek regionu zanim dotkniemy świata w create()
         plugin.getSchedulerManager().executeAt(loc, () -> {
             GateContext ctx = create(entry, validator, plugin);
             if (ctx != null) {
+                if (!"DISPLAY".equals(ctx.type()) && entry.getValue() != null && entry.getValue().isJsonObject()) {
+                    GateUtils.validateGateHologram(
+                            plugin,
+                            entry.getValue().getAsJsonObject(),
+                            ctx.gateBlock().getLocation(),
+                            ctx.type()
+                    );
+                }
                 action.accept(ctx);
             }
         });
@@ -77,5 +101,15 @@ public class GateContextFactory {
         return dataState != null
                 ? dataState
                 : GateUtils.getPowerAt(block) > 0;
+    }
+
+    private static boolean hasPower(Block block, String type, AstraRS plugin) {
+        if ("GPIO".equals(type)) {
+            return GateUtils.getPowerAt(block) > 0;
+        }
+        if (DATA_INPUT_TYPES.contains(type)) {
+            return GateUtils.getDataFrom(block, plugin) != null;
+        }
+        return getInputState(block, plugin);
     }
 }

@@ -14,6 +14,7 @@ import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.InventoryHolder;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.ItemMeta;
+import org.jspecify.annotations.Nullable;
 import pl.dawcou.astrars.AstraRS;
 
 import java.util.HashMap;
@@ -32,7 +33,7 @@ public class GateGUI implements Listener {
         this.plugin = plugin;
     }
 
-    // Dedykowany holder dla naszego GUI
+    // Dedykowany holder dla GUI
     public static class GateHolder implements InventoryHolder {
         private GateSession session;
 
@@ -45,7 +46,7 @@ public class GateGUI implements Listener {
         }
 
         @Override
-        public Inventory getInventory() {
+        public @Nullable Inventory getInventory() {
             return session != null ? session.inventory : null;
         }
     }
@@ -94,8 +95,7 @@ public class GateGUI implements Listener {
 
     public void openGUI(Player player, String locKey, JsonObject gateObj, String type) {
         GateHolder holder = new GateHolder();
-        String title = plugin.getLanguageManager().getMessage("gui.title").replace("%type%", type);
-        // Zwiększamy rozmiar GUI do 36 slotów (4 rzędy), aby pomieścić więcej opcji MATH
+        String title = plugin.getLanguageManager().getMessage("ui.title").replace("%type%", type);
         Inventory inv = Bukkit.createInventory(holder, 36, ChatColor.translateAlternateColorCodes('&', title));
 
         GateSession session = new GateSession(locKey, type, gateObj, inv);
@@ -116,6 +116,8 @@ public class GateGUI implements Listener {
         }
 
         switch (session.type) {
+            case "CPU" -> session.inventory.setItem(13, createItem(Material.EMERALD_BLOCK,
+                    plugin.getLanguageManager().getMessage("ui.action.cpu-reload")));
             case "CLOCK", "REPEATER" -> buildTimeGUI(session);
             case "BATTERY" -> buildBatteryGUI(session);
             case "NUMBER_SENDER", "DECODER" -> buildValueGUI(session);
@@ -131,13 +133,13 @@ public class GateGUI implements Listener {
 
     private void buildBasicGateGUI(GateSession session) {
         Material mat = (session.inputs == 3) ? Material.REPEATER : Material.REDSTONE_TORCH;
-        String title = plugin.getLanguageManager().getMessage("gui.status-inputs")
+        String title = plugin.getLanguageManager().getMessage("ui.status.inputs")
                 .replace("%val%", String.valueOf(session.inputs));
         session.inventory.setItem(13, createItem(mat, title));
     }
 
     private void buildTimeGUI(GateSession session) {
-        session.inventory.setItem(4, createItem(Material.CLOCK, plugin.getLanguageManager().getMessage("gui.status-time").replace("%val%", String.valueOf(session.interval))));
+        session.inventory.setItem(4, createItem(Material.CLOCK, plugin.getLanguageManager().getMessage("ui.status.time").replace("%val%", String.valueOf(session.interval))));
         session.inventory.setItem(10, createItem(Material.RED_WOOL, "&c-10 Ticks (-0.5s)"));
         session.inventory.setItem(11, createItem(Material.ORANGE_WOOL, "&6-1 Tick (-0.05s)"));
         session.inventory.setItem(15, createItem(Material.LIME_WOOL, "&a+1 Tick (+0.05s)"));
@@ -146,7 +148,7 @@ public class GateGUI implements Listener {
 
     private void buildValueGUI(GateSession session) {
         session.inventory.setItem(4, createItem(Material.PAPER,
-                plugin.getLanguageManager().getMessage("gui.status-value")
+                plugin.getLanguageManager().getMessage("ui.status.value")
                         .replace("%val%", String.valueOf(session.value))));
 
         session.inventory.setItem(10, createItem(Material.RED_WOOL, "&c-10"));
@@ -158,7 +160,7 @@ public class GateGUI implements Listener {
     }
 
     private void buildLimitGUI(GateSession session) {
-        session.inventory.setItem(4, createItem(Material.DISPENSER, plugin.getLanguageManager().getMessage("gui.status-limit").replace("%val%", String.valueOf(session.scoreLimit))));
+        session.inventory.setItem(4, createItem(Material.DISPENSER, plugin.getLanguageManager().getMessage("ui.status.limit").replace("%val%", String.valueOf(session.scoreLimit))));
         session.inventory.setItem(10, createItem(Material.RED_WOOL, "&c-10"));
         session.inventory.setItem(11, createItem(Material.ORANGE_WOOL, "&6-1"));
         session.inventory.setItem(15, createItem(Material.LIME_WOOL, "&a+1"));
@@ -166,14 +168,14 @@ public class GateGUI implements Listener {
     }
 
     private void buildRadiusGUI(GateSession session) {
-        session.inventory.setItem(4, createItem(Material.COMPASS, plugin.getLanguageManager().getMessage("gui.status-range").replace("%val%", String.valueOf(session.radius))));
+        session.inventory.setItem(4, createItem(Material.COMPASS, plugin.getLanguageManager().getMessage("ui.status.range").replace("%val%", String.valueOf(session.radius))));
         session.inventory.setItem(11, createItem(Material.ORANGE_WOOL, "&6-1"));
         session.inventory.setItem(15, createItem(Material.LIME_WOOL, "&a+1"));
     }
 
     private void buildMinMaxGUI(GateSession session) {
         session.inventory.setItem(4, createItem(Material.STRUCTURE_VOID,
-                plugin.getLanguageManager().getMessage("gui.status-random")
+                plugin.getLanguageManager().getMessage("ui.status.random")
                         .replace("%min%", String.valueOf(session.min))
                         .replace("%max%", String.valueOf(session.max))));
 
@@ -203,7 +205,7 @@ public class GateGUI implements Listener {
     }
 
     private void buildMathGUI(GateSession session) {
-        session.inventory.setItem(4, createItem(Material.BOOK, plugin.getLanguageManager().getMessage("gui.status-mode").replace("%mode%", session.mode)));
+        session.inventory.setItem(4, createItem(Material.BOOK, plugin.getLanguageManager().getMessage("ui.status.mode").replace("%mode%", session.mode)));
 
         // Rząd 1: Podstawowe i zaawansowane operacje
         session.inventory.setItem(10, createItem(Material.PAPER, "&eADD (+)"));
@@ -224,7 +226,7 @@ public class GateGUI implements Listener {
     }
 
     private void buildComparatorGUI(GateSession session) {
-        session.inventory.setItem(4, createItem(Material.COMPARATOR, plugin.getLanguageManager().getMessage("gui.status-mode").replace("%mode%", session.mode)));
+        session.inventory.setItem(4, createItem(Material.COMPARATOR, plugin.getLanguageManager().getMessage("ui.status.mode").replace("%mode%", session.mode)));
         session.inventory.setItem(10, createItem(Material.PAPER, "&e=="));
         session.inventory.setItem(11, createItem(Material.PAPER, "&e!="));
         session.inventory.setItem(12, createItem(Material.PAPER, "&e>"));
@@ -250,6 +252,15 @@ public class GateGUI implements Listener {
         boolean updated = false;
 
         switch (session.type) {
+            case "CPU" -> {
+                if (slot == 13) {
+                    plugin.reloadCpu(session.locKey);
+                    player.sendMessage(plugin.getLanguageManager().getWithPrefix("ui.action.cpu-reloaded"));
+                    player.playSound(player.getLocation(), Sound.UI_BUTTON_CLICK, 0.5f, 1.2f);
+                    player.closeInventory();
+                    return;
+                }
+            }
             case "OR", "NOR", "AND", "NAND", "XOR", "XNOR" -> {
                 if (slot == 13) {
                     session.inputs = (session.inputs == 2) ? 3 : 2;
@@ -358,7 +369,7 @@ public class GateGUI implements Listener {
                 default -> "";
             };
 
-            player.sendMessage(plugin.getLanguageManager().getWithPrefix("gui.value-changed")
+            player.sendMessage(plugin.getLanguageManager().getWithPrefix("ui.action.value-changed")
                     .replace("%type%", session.type)
                     .replace("%val%", valStr));
 
@@ -374,7 +385,9 @@ public class GateGUI implements Listener {
             GateSession session = activeSessions.remove(player.getUniqueId());
             if (session != null) {
                 player.playSound(player.getLocation(), Sound.BLOCK_CHEST_CLOSE, 0.5f, 0.8f);
-                player.sendMessage(plugin.getLanguageManager().getWithPrefix("gui.saved"));
+                if (!session.type.equals("CPU")) {
+                    player.sendMessage(plugin.getLanguageManager().getWithPrefix("ui.action.saved"));
+                }
             }
         }
     }
