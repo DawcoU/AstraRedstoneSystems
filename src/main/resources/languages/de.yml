@@ -87,6 +87,35 @@ messages:
       mode: "&7Aktueller Modus: &e%mode%"
 
 
+  # --- Computer System ---
+  computer:
+    upload:
+      usage: "&cVerwendung: &6/ars upload <name.ars>"
+      invalid-extension: "&cDie Datei muss die Endung &e.ars&c haben!"
+      no-target: "&cDu schaust keinen Block an!"
+      not-rom: "&cDer ausgewählte Block ist kein AstraRS-ROM!"
+      invalid-path: "&cUngültiger Dateipfad!"
+      directory-error: "&cDer Skriptordner konnte nicht vorbereitet werden!"
+      file-not-found: "&cDatei nicht gefunden: &e%file%"
+      success: "&aProgramm &e%name% &aerfolgreich ins ROM geladen!"
+      instruction-count: "&7Programmzeilen: &e%count%"
+      read-error: "&cDie Programmdatei konnte nicht gelesen werden!"
+
+
+  # --- WorldEdit Schematics ---
+  schematic:
+    loading: "&7Schematisierung wird geladen..."
+
+    success:
+      save: "&aSchemadatei gespeichert: %name%"
+      load-empty: "&aSchemadatei geladen: %name%"
+      load: "&aSchemadatei geladen: %name% (%count% Gatter)"
+
+    error:
+      save: "&cSpeichern fehlgeschlagen."
+      load: "&cLaden fehlgeschlagen."
+
+
   # --- Update-System ---
   update:
     in-progress: "&cUpdate-Prüfung läuft bereits..."
@@ -100,3 +129,22 @@ messages:
     downloaded: "&aAstraRS-Update erfolgreich heruntergeladen"
     restart-required: "&eStarte den Server neu, um das Update anzuwenden"
     failed: "&cBeim Prüfen oder Herunterladen des Updates ist ein Fehler aufgetreten"
+
+
+  keyboard:
+    connected: "&aMit der Tastatur verbunden. Klicke erneut mit der rechten Maustaste, um dich zu trennen."
+    disconnected: "&eVerbindung zur Tastatur getrennt."
+    out-of-range: "&eVerbindung getrennt, da du mehr als 5 Blöcke von der Tastatur entfernt bist."
+
+
+  # --- WorldEdit Clipboard ---
+  worldedit:
+    copied: "&aAuswahl in die Zwischenablage kopiert."
+    pasted: "&aZwischenablage eingefügt."
+    selected: "&aBereich der Zwischenablage ausgewählt."
+    transformed: "&aTransformation der Zwischenablage geändert."
+    undone: "&aRückgängig: %count%"
+    redone: "&aWiederholt: %count%"
+    denied: "&cKeine WorldEdit-Berechtigung."
+    folia: "&cDie Zwischenablage-Integration ist auf Folia nicht verfügbar."
+    error: "&cWorldEdit-Fehler: %error%"

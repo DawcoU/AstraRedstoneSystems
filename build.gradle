@@ -61,12 +61,11 @@ tasks.register('incrementBuildNumber') {
                 java.time.format.DateTimeFormatter.ofPattern('yyyy-MM-dd HH:mm:ss')
         )
 
-        def content =
-                """\
-        # AstraLogin Build Information
-        # Build date: ${buildDate}
-        build=${buildNumber}
-        """
+        def content = """\
+# AstraRS Build Information
+# Build date: ${buildDate}
+build=${buildNumber}
+"""
 
         buildNumberFile.setText(content, 'UTF-8')
 

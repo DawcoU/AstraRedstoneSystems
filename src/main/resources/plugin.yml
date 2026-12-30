@@ -1,6 +1,6 @@
 name: AstraRedstoneSystems
 version: '${version}'
-main: pl.dawcou.astrars.AstraRS
+main: pl.dawcou.astraRS.AstraRS
 api-version: '1.18'
 load: POSTWORLD
 author: DawcoU
@@ -17,13 +17,10 @@ commands:
 
 permissions:
   astrars.gates:
-    description: Pozwala używać komendy /bramka
     default: op
   astrars.update:
-    description: Wyświetla powiadomienia o nowej wersji
     default: op
   astrars.reload:
-    description: Pozwala używać komendy /ars reload
     default: op
   astrars.upload:
     default: op

@@ -87,6 +87,35 @@ messages:
       mode: "&7Modo actual: &e%mode%"
 
 
+  # --- Computer System ---
+  computer:
+    upload:
+      usage: "&cUso: &6/ars upload <nombre.ars>"
+      invalid-extension: "&cEl archivo debe tener la extensión &e.ars&c!"
+      no-target: "&c¡No estás mirando ningún bloque!"
+      not-rom: "&c¡El bloque seleccionado no es una ROM de AstraRS!"
+      invalid-path: "&c¡Ruta de archivo no válida!"
+      directory-error: "&c¡No se pudo preparar la carpeta de scripts!"
+      file-not-found: "&cArchivo no encontrado: &e%file%"
+      success: "&a¡Programa &e%name% &acargado en la ROM!"
+      instruction-count: "&7Líneas del programa: &e%count%"
+      read-error: "&c¡No se pudo leer el archivo del programa!"
+
+
+  # --- WorldEdit Schematics ---
+  schematic:
+    loading: "&7Cargando esquema..."
+
+    success:
+      save: "&aEsquema guardado: %name%"
+      load-empty: "&aEsquema cargado: %name%"
+      load: "&aEsquema cargado: %name% (%count% puertas)"
+
+    error:
+      save: "&cNo se pudo guardar el esquema."
+      load: "&cNo se pudo cargar el esquema."
+
+
   # --- Sistema de actualización ---
   update:
     in-progress: "&cLa comprobación de actualizaciones ya está en curso..."
@@ -100,3 +129,22 @@ messages:
     downloaded: "&aActualización de AstraRS descargada con éxito"
     restart-required: "&eReinicia el servidor para aplicar la actualización"
     failed: "&cOcurrió un error al comprobar o descargar la actualización"
+
+
+  keyboard:
+    connected: "&aConectado al teclado. Haz clic derecho de nuevo para desconectarte."
+    disconnected: "&eTe has desconectado del teclado."
+    out-of-range: "&eTe has desconectado porque estás a más de 5 bloques del teclado."
+
+
+  # --- WorldEdit Clipboard ---
+  worldedit:
+    copied: "&aSelección copiada al portapapeles."
+    pasted: "&aPortapapeles pegado."
+    selected: "&aÁrea del portapapeles seleccionada."
+    transformed: "&aTransformación del portapapeles actualizada."
+    undone: "&aDeshecho: %count%"
+    redone: "&aRehecho: %count%"
+    denied: "&cNo tienes permiso de WorldEdit."
+    folia: "&cLa integración del portapapeles no está disponible en Folia."
+    error: "&cError de WorldEdit: %error%"

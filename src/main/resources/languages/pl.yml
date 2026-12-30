@@ -63,7 +63,7 @@ messages:
     removed: "&cBramka &6%type% &czostała usunięta!"
 
     unknown-type: "&cNieznany typ bramki!"
-    unsupported: "&cBramka &6%type% &cNie będzie działać prawidłowo na tym serwerze"
+    unsupported: "&cBramka &6%type% &cnie będzie działać prawidłowo na tym serwerze"
     power-break-deny: "&cNie możesz zniszczyć bloku zasilającego wyjście bramki logicznej!"
 
 
@@ -104,18 +104,14 @@ messages:
 
   # --- Schematy WorldEdit ---
   schematic:
-    unsupported-format: "&cAstraRS obsługuje tutaj format Sponge &e.schem&c!"
-    already-exists: "&cSchemat &e%name% &cjuż istnieje! Użyj &e-f&c, aby go nadpisać."
     loading: "&7Wczytywanie schematu..."
 
     success:
       save: "&aZapisano schemat: &e%name%"
-      save-metadata: " &7(z danymi AstraRS)"
       load-empty: "&aWczytano schemat: &e%name% &7(bez danych AstraRS)"
       load: "&aWczytano schemat: &e%name% &7(z danymi bramek: &e%count%&7)"
 
     error:
-      prepare: "&cNie udało się przygotować schematu!"
       save: "&cNie udało się zapisać schematu!"
       load: "&cNie udało się wczytać schematu!"
 
@@ -133,3 +129,22 @@ messages:
     downloaded: "&aPomyślnie pobrano aktualizację AstraRS"
     restart-required: "&eUruchom ponownie serwer, aby zastosować aktualizację"
     failed: "&cWystąpił błąd podczas sprawdzania lub pobierania aktualizacji"
+
+
+  keyboard:
+    connected: "&aPołączono z klawiaturą. Kliknij ponownie prawym przyciskiem, aby się odłączyć."
+    disconnected: "&eOdłączono od klawiatury."
+    out-of-range: "&eOdłączono od klawiatury z powodu przekroczenia zasięgu 5 bloków."
+
+
+  # --- Schowek WorldEdit ---
+  worldedit:
+    copied: "&aSkopiowano zaznaczenie do schowka."
+    pasted: "&aWklejono schowek."
+    selected: "&aZaznaczono obszar schowka."
+    transformed: "&aZmieniono transformację schowka."
+    undone: "&aCofnięto: %count%"
+    redone: "&aPrzywrócono: %count%"
+    denied: "&cBrak uprawnień WorldEdit."
+    folia: "&cIntegracja schowka nie jest dostępna na Folii."
+    error: "&cBłąd WorldEdit: %error%"

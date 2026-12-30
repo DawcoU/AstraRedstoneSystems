@@ -87,6 +87,35 @@ messages:
       mode: "&7Current mode: &e%mode%"
 
 
+  # --- Computer System ---
+  computer:
+    upload:
+      usage: "&cUsage: &6/ars upload <name.ars>"
+      invalid-extension: "&cThe file must have the &e.ars&c extension!"
+      no-target: "&cYou are not looking at a block!"
+      not-rom: "&cThe selected block is not an AstraRS ROM!"
+      invalid-path: "&cInvalid file path!"
+      directory-error: "&cCould not prepare the scripts folder!"
+      file-not-found: "&cFile not found: &e%file%"
+      success: "&aProgram &e%name% &asuccessfully uploaded to ROM!"
+      instruction-count: "&7Program lines: &e%count%"
+      read-error: "&cCould not read the program file!"
+
+
+  # --- WorldEdit Schematics ---
+  schematic:
+    loading: "&7Loading schematic..."
+
+    success:
+      save: "&aSchematic saved: %name%"
+      load-empty: "&aSchematic loaded: %name%"
+      load: "&aSchematic loaded: %name% (%count% gates)"
+
+    error:
+      save: "&cCould not save schematic."
+      load: "&cCould not load schematic."
+
+
   # --- Update system ---
   update:
     in-progress: "&cUpdate check is already in progress..."
@@ -100,3 +129,22 @@ messages:
     downloaded: "&aSuccessfully downloaded the AstraRS update"
     restart-required: "&eRestart the server to apply the update"
     failed: "&cAn error occurred while checking or downloading the update"
+
+
+  keyboard:
+    connected: "&aConnected to the keyboard. Right-click it again to disconnect."
+    disconnected: "&eDisconnected from the keyboard."
+    out-of-range: "&eDisconnected from the keyboard because it is out of range."
+
+
+  # --- WorldEdit Clipboard ---
+  worldedit:
+    copied: "&aSelection copied to the clipboard."
+    pasted: "&aClipboard pasted."
+    selected: "&aClipboard area selected."
+    transformed: "&aClipboard transform updated."
+    undone: "&aUndone: %count%"
+    redone: "&aRedone: %count%"
+    denied: "&cYou lack WorldEdit permission."
+    folia: "&cClipboard integration is unavailable on Folia."
+    error: "&cWorldEdit error: %error%"
